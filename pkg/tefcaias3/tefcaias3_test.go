@@ -1,21 +1,39 @@
 package tefcaias3
 
 import (
-	"encoding/base64"
+	"crypto"
+	"fmt"
 	"maps"
+	"strings"
 	"testing"
+	"time"
+
+	"github.com/poetic-systems/identity-token-demographics/internal/jwttest"
+	"github.com/poetic-systems/identity-token-demographics/pkg/jwtpayload"
 )
 
-func token(payload string) string {
-	e := base64.RawURLEncoding.EncodeToString
-	return e([]byte(`{"alg":"RS256","typ":"JWT"}`)) + "." + e([]byte(payload)) + ".sig"
+var (
+	key = jwttest.RSAKey(nil)
+	now = time.Unix(1_800_000_000, 0)
+	o   = jwtpayload.Options{
+		Keys:     func(string, string) (crypto.PublicKey, error) { return &key.PublicKey, nil },
+		Issuer:   "https://csp.example",
+		Audience: "rp",
+		Now:      func() time.Time { return now },
+	}
+)
+
+// token signs payload, adding the registered claims a valid token needs.
+func token(t *testing.T, payload string) string {
+	reg := fmt.Sprintf(`{"iss":"https://csp.example","aud":"rp","exp":%d,`, now.Unix()+60)
+	return jwttest.SignRS256(t, key, reg+strings.TrimPrefix(strings.TrimSpace(payload), "{"))
 }
 
 func TestParseToMap(t *testing.T) {
-	c, err := Parse(token(`{"iss":"https://csp.example","given_name":"Mary Ann","family_name":"Smith",
+	c, err := Parse(token(t, `{"given_name":"Mary Ann","family_name":"Smith",
 		"birthdate":"1980-02-29","email":"m@example.com","phone_number":"+15555550100",
 		"address":{"street_address":"1 Main St","locality":"Reno","region":"NV","postal_code":"89501","country":"US"},
-		"tefca_ial2claims_version":"3.0"}`))
+		"tefca_ial2claims_version":"3.0"}`), o)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -32,7 +50,10 @@ func TestParseToMap(t *testing.T) {
 }
 
 func TestToMapFallbacks(t *testing.T) {
-	c, _ := Parse(token(`{"given_name":" ","birthdate":"0000-02-29","address":{"formatted":"2 Oak Ave\r\nReno NV"}}`))
+	c, err := Parse(token(t, `{"given_name":" ","birthdate":"0000-02-29","address":{"formatted":"2 Oak Ave\r\nReno NV"}}`), o)
+	if err != nil {
+		t.Fatal(err)
+	}
 	want := map[string]string{"line": "2 Oak Ave"}
 	if got := c.ToMap(); !maps.Equal(got, want) {
 		t.Fatalf("got %v want %v", got, want)
@@ -40,7 +61,11 @@ func TestToMapFallbacks(t *testing.T) {
 }
 
 func TestParseError(t *testing.T) {
-	if _, err := Parse("not-a-jwt"); err == nil {
+	if _, err := Parse("not-a-jwt", o); err == nil {
 		t.Fatal("want error")
+	}
+	forged := jwttest.SignRS256(t, jwttest.RSAKey(t), `{"iss":"https://csp.example","aud":"rp","exp":`+fmt.Sprint(now.Unix()+60)+`,"given_name":"Evil"}`)
+	if c, err := Parse(forged, o); err == nil || len(c.ToMap()) != 0 {
+		t.Fatalf("forged token accepted: %+v, %v", c, err)
 	}
 }

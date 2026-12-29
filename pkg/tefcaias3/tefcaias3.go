@@ -32,12 +32,15 @@ type Address struct {
 	PostalCode    string `json:"postal_code"`
 }
 
-// Parse decodes the claims from a compact IAL2 token. The signature is not
-// verified; see package jwtpayload.
-func Parse(token string) (Claims, error) {
+// Parse verifies a compact IAL2 token (signature, iss, aud, exp, nbf; see
+// jwtpayload.Options) and decodes its claims. Nothing is returned from a token
+// that fails verification.
+func Parse(token string, o jwtpayload.Options) (Claims, error) {
 	var c Claims
-	err := jwtpayload.Decode(token, &c)
-	return c, err
+	if err := jwtpayload.Verify(token, o, &c); err != nil {
+		return Claims{}, err
+	}
+	return c, nil
 }
 
 // ToMap returns the demographics keyed for patientmatchingorg-3m4p1.
