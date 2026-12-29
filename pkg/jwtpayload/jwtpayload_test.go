@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/poetic-systems/identity-token-demographics/internal/jwttest"
+	"github.com/poetic-systems/tokendemographics/internal/jwttest"
 )
 
 var now = time.Unix(1_800_000_000, 0)

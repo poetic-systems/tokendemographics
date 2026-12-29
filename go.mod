@@ -1,4 +1,4 @@
-module github.com/poetic-systems/identity-token-demographics
+module github.com/poetic-systems/tokendemographics
 
 go 1.25.0
 

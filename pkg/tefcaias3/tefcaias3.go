@@ -10,7 +10,7 @@ package tefcaias3
 import (
 	"strings"
 
-	"github.com/poetic-systems/identity-token-demographics/pkg/jwtpayload"
+	"github.com/poetic-systems/tokendemographics/pkg/jwtpayload"
 )
 
 // Claims holds the demographic claims of an IAL2 Claims Token body.

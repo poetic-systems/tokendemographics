@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/poetic-systems/identity-token-demographics/internal/jwttest"
-	"github.com/poetic-systems/identity-token-demographics/pkg/jwtpayload"
+	"github.com/poetic-systems/tokendemographics/internal/jwttest"
+	"github.com/poetic-systems/tokendemographics/pkg/jwtpayload"
 )
 
 var (
