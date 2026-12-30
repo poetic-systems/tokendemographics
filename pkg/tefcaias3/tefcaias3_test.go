@@ -69,3 +69,31 @@ func TestParseError(t *testing.T) {
 		t.Fatalf("forged token accepted: %+v, %v", c, err)
 	}
 }
+
+func TestSuffixAndNickname(t *testing.T) {
+	for _, tc := range []struct {
+		claims string
+		want   map[string]string
+	}{
+		{`{"given_name":"John Jr."}`, map[string]string{"given": "John", "suffix": "Jr"}},
+		{`{"given_name":"John Q, III"}`, map[string]string{"given": "John Q", "suffix": "III"}},
+		{`{"given_name":"John iv"}`, map[string]string{"given": "John", "suffix": "iv"}},
+		{`{"given_name":"John Jr","suffix":"Sr"}`, map[string]string{"given": "John", "suffix": "Sr"}},
+		{`{"given_name":"John","suffix":"Jr"}`, map[string]string{"given": "John", "suffix": "Jr"}},
+		{`{"given_name":"Mary Ann","nickname":"Annie"}`, map[string]string{"given": "Mary Ann", "nickname": "Annie"}},
+		// False-positive guards: only a whole trailing token matches.
+		{`{"given_name":"Bill"}`, map[string]string{"given": "Bill"}},
+		{`{"given_name":"Ira"}`, map[string]string{"given": "Ira"}},
+		{`{"given_name":"Mary Trevor"}`, map[string]string{"given": "Mary Trevor"}},
+		{`{"given_name":"V"}`, map[string]string{"given": "V"}},
+		{`{"given_name":"Jr John"}`, map[string]string{"given": "Jr John"}},
+	} {
+		c, err := Parse(token(t, tc.claims), o)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := c.ToMap(); !maps.Equal(got, tc.want) {
+			t.Errorf("%s: got %v want %v", tc.claims, got, tc.want)
+		}
+	}
+}

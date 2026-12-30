@@ -4,7 +4,11 @@
 //
 // Keys match those in patientmatchingorg-3m4p1 (issue #6). Fields the SOP
 // does not require, or that need an unspecified split, are not mapped:
-// middle_name, suffix, gender and historical_address.
+// middle_name, gender and historical_address. suffix and nickname are mapped
+// only when carried: nickname is the OIDC Core 5.1 claim, kept apart from
+// the given name (later given names are middle names, not nicknames); suffix is
+// not an OIDC or SOP claim, so it is read from an optional "suffix" claim or
+// split off the end of given_name.
 package tefcaias3
 
 import (
@@ -17,6 +21,8 @@ import (
 type Claims struct {
 	GivenName   string  `json:"given_name"`
 	FamilyName  string  `json:"family_name"`
+	Nickname    string  `json:"nickname"`
+	Suffix      string  `json:"suffix"`
 	Birthdate   string  `json:"birthdate"`
 	Email       string  `json:"email"`
 	PhoneNumber string  `json:"phone_number"`
@@ -53,7 +59,13 @@ func (c Claims) ToMap() map[string]string {
 			m[k] = v
 		}
 	}
-	set("given", c.GivenName)
+	given, suffix := splitSuffix(c.GivenName)
+	if strings.TrimSpace(c.Suffix) != "" {
+		suffix = c.Suffix
+	}
+	set("given", given)
+	set("suffix", suffix)
+	set("nickname", c.Nickname)
 	set("family", c.FamilyName)
 	if len(c.Birthdate) == len("2006-01-02") && !strings.HasPrefix(c.Birthdate, "0000") {
 		set("birthDate", c.Birthdate)
@@ -63,6 +75,25 @@ func (c Claims) ToMap() map[string]string {
 	set("line", c.Address.line())
 	set("zip", c.Address.PostalCode)
 	return m
+}
+
+// suffixes are the recognised name suffixes, lower case, without a period.
+var suffixes = map[string]bool{"jr": true, "sr": true, "ii": true, "iii": true, "iv": true, "v": true}
+
+// splitSuffix splits a trailing suffix token (Jr, Sr, II, III, IV, V, with an
+// optional period or leading comma, any case) off a given name. Only a whole
+// token matches, and never the only token, so "Ira" and "V" are left alone.
+func splitSuffix(given string) (name, suffix string) {
+	given = strings.TrimSpace(given)
+	i := strings.LastIndexAny(given, " \t")
+	if i < 0 {
+		return given, ""
+	}
+	tok := strings.TrimSuffix(given[i+1:], ".")
+	if !suffixes[strings.ToLower(tok)] {
+		return given, ""
+	}
+	return strings.TrimRight(given[:i], ", \t"), tok
 }
 
 // line prefers street_address, else the first line of formatted.
