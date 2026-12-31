@@ -39,7 +39,8 @@ func TestParseToMap(t *testing.T) {
 	}
 	want := map[string]string{
 		"given": "Mary Ann", "family": "Smith", "birthDate": "1980-02-29",
-		"email": "m@example.com", "phone": "+15555550100", "line": "1 Main St", "zip": "89501",
+		"email": "m@example.com", "phone": "+15555550100", "line": "1 Main St",
+		"city": "Reno", "region": "NV", "postal": "89501",
 	}
 	if got := c.ToMap(); !maps.Equal(got, want) {
 		t.Fatalf("got %v\nwant %v", got, want)
