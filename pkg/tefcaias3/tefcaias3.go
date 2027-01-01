@@ -29,6 +29,8 @@ type Claims struct {
 type Address struct {
 	Formatted     string `json:"formatted"`
 	StreetAddress string `json:"street_address"`
+	Locality      string `json:"locality"`
+	Region        string `json:"region"`
 	PostalCode    string `json:"postal_code"`
 }
 
@@ -61,7 +63,9 @@ func (c Claims) ToMap() map[string]string {
 	set("email", c.Email)
 	set("phone", c.PhoneNumber)
 	set("line", c.Address.line())
-	set("zip", c.Address.PostalCode)
+	set("city", c.Address.Locality)
+	set("region", c.Address.Region)
+	set("postal", c.Address.PostalCode)
 	return m
 }
 
